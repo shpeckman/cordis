@@ -3,7 +3,7 @@ require "./spec_helper"
 
 describe Cordis::EventsService do
   it "registers and emits events" do
-    ctx   = Cordis::Context.new
+    ctx = Cordis::Context.new
     value = 0
 
     ctx.events.on("increment") do |args|
@@ -16,7 +16,7 @@ describe Cordis::EventsService do
   end
 
   it "removes event listeners via disposable" do
-    ctx   = Cordis::Context.new
+    ctx = Cordis::Context.new
     value = 0
 
     dispose = ctx.events.on("increment") do |args|
@@ -49,7 +49,7 @@ describe Cordis::EventsService do
   end
 
   it "handles parallel execution" do
-    ctx   = Cordis::Context.new
+    ctx = Cordis::Context.new
     mutex = Sync::Mutex.new
     value = 0
 
@@ -68,7 +68,7 @@ describe Cordis::EventsService do
   end
 
   it "handles background execution without blocking" do
-    ctx     = Cordis::Context.new
+    ctx = Cordis::Context.new
     channel = Channel(Bool).new
 
     ctx.events.on("bg") do |args|
@@ -81,7 +81,7 @@ describe Cordis::EventsService do
   end
 
   it "uses custom execution contexts for async events" do
-    ctx      = Cordis::Context.new
+    ctx = Cordis::Context.new
     exec_ctx = Fiber::ExecutionContext::Concurrent.new("test_exec")
     ctx.execution_context = exec_ctx
 
@@ -97,11 +97,11 @@ describe Cordis::EventsService do
   end
 
   it "handles MessagePack::Any types in event arguments safely" do
-    ctx          = Cordis::Context.new
+    ctx = Cordis::Context.new
     received_val = ""
 
     ctx.events.on("msgpack_event") do |args|
-      payload      = args[0].as(MessagePack::Any)
+      payload = args[0].as(MessagePack::Any)
       received_val = payload["key"].as_s
       nil
     end

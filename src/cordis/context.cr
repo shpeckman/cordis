@@ -3,43 +3,43 @@ require "json"
 require "random/secure"
 
 class Cordis::Context
-  property parent            : Context?
-  property isolate           : Hash(String, String)
-  property intercept         : Hash(String, Any)
+  property parent : Context?
+  property isolate : Hash(String, String)
+  property intercept : Hash(String, Any)
   property execution_context : Fiber::ExecutionContext
-  property! root             : Context
-  property! node             : LifecycleNode
-  property! registry         : RegistryService
-  property! events           : EventsService
-  property! reflect          : ReflectService
-  property! logger           : LoggerService
+  property! root : Context
+  property! node : LifecycleNode
+  property! registry : RegistryService
+  property! events : EventsService
+  property! reflect : ReflectService
+  property! logger : LoggerService
 
   def initialize
-    @parent            = nil
-    @isolate           = Hash(String, String).new
-    @intercept         = Hash(String, Any).new
+    @parent = nil
+    @isolate = Hash(String, String).new
+    @intercept = Hash(String, Any).new
     @execution_context = Fiber::ExecutionContext.default
-    @root              = self
+    @root = self
 
-    @events   = EventsService.new(self)
-    @reflect  = ReflectService.new(self)
+    @events = EventsService.new(self)
+    @reflect = ReflectService.new(self)
     @registry = RegistryService.new(self)
-    @logger   = LoggerService.new(self)
+    @logger = LoggerService.new(self)
 
     @node = LifecycleNode.new(self, true)
   end
 
   protected def initialize(parent : Context, node : LifecycleNode)
-    @parent            = parent
-    @isolate           = Hash(String, String).new
-    @intercept         = Hash(String, Any).new
+    @parent = parent
+    @isolate = Hash(String, String).new
+    @intercept = Hash(String, Any).new
     @execution_context = parent.execution_context
-    @root              = parent.root
-    @reflect           = ReflectService.new(self, parent.reflect.store)
-    @events            = parent.events
-    @registry          = parent.registry
-    @logger            = LoggerService.new(self)
-    @node              = node
+    @root = parent.root
+    @reflect = ReflectService.new(self, parent.reflect.store)
+    @events = parent.events
+    @registry = parent.registry
+    @logger = LoggerService.new(self)
+    @node = node
   end
 
   def resolve_isolate(name : String) : String?

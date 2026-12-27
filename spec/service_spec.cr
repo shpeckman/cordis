@@ -7,7 +7,7 @@ end
 
 describe Cordis::Service do
   it "automatically registers itself via reflect on initialization" do
-    ctx     = Cordis::Context.new
+    ctx = Cordis::Context.new
     service = TestService.new(ctx, "test_svc")
 
     resolved = ctx.reflect.get("test_svc")

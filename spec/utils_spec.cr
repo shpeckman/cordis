@@ -3,10 +3,10 @@ require "./spec_helper"
 
 describe Cordis::DisposableList do
   it "pushes and returns an untrack function" do
-    list  = Cordis::DisposableList.new
+    list = Cordis::DisposableList.new
     value = 0
 
-    proc    = -> { value += 1; nil }
+    proc = -> { value += 1; nil }
     untrack = list.push(proc)
 
     untrack.call.should be_true
@@ -16,7 +16,7 @@ describe Cordis::DisposableList do
   end
 
   it "clears all disposables and returns them in reverse order without calling them" do
-    list   = Cordis::DisposableList.new
+    list = Cordis::DisposableList.new
     values = Array(Int32).new
 
     proc1 = -> { values << 1; nil }
@@ -32,7 +32,7 @@ describe Cordis::DisposableList do
   end
 
   it "deletes a specific disposable" do
-    list  = Cordis::DisposableList.new
+    list = Cordis::DisposableList.new
     value = 0
 
     proc = -> { value += 1; nil }

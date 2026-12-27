@@ -40,7 +40,7 @@ describe "Cordis improvements" do
   end
 
   it "supports once listeners and listener counts" do
-    ctx   = Cordis::Context.new
+    ctx = Cordis::Context.new
     value = 0
 
     ctx.events.once("once_event") do |_args|
@@ -56,7 +56,7 @@ describe "Cordis improvements" do
   end
 
   it "supports typed event payloads" do
-    ctx      = Cordis::Context.new
+    ctx = Cordis::Context.new
     received = ""
 
     handler = ->(payload : String) { received = payload; nil }
@@ -68,7 +68,7 @@ describe "Cordis improvements" do
   end
 
   it "cancels cancellable hooks when parallel execution times out" do
-    ctx       = Cordis::Context.new
+    ctx = Cordis::Context.new
     cancelled = Channel(Bool).new(1)
 
     ctx.events.on_cancellable("slow_parallel") do |_args, token|
@@ -101,7 +101,7 @@ describe "Cordis improvements" do
   end
 
   it "marks nodes failed when an active effect raises" do
-    ctx  = Cordis::Context.new
+    ctx = Cordis::Context.new
     node = Cordis::LifecycleNode.new(ctx)
 
     expect_raises(RuntimeError, "boom") do
@@ -113,7 +113,7 @@ describe "Cordis improvements" do
   end
 
   it "tracks disposal reason and lifecycle introspection" do
-    ctx  = Cordis::Context.new
+    ctx = Cordis::Context.new
     node = Cordis::LifecycleNode.new(ctx)
     node.active?.should be_true
     node.dependencies_met?.should be_true
@@ -129,7 +129,7 @@ describe "Cordis improvements" do
   end
 
   it "reads logger level from intercepted configuration" do
-    ctx   = Cordis::Context.new
+    ctx = Cordis::Context.new
     child = ctx.intercept("logger", "error".as(Cordis::Any))
 
     child.logger.level.should eq(Cordis::LoggerService::Level::ERROR)

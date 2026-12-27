@@ -16,7 +16,7 @@ class WebServer
 
   def initialize(ctx : Cordis::Context)
     ctx.events.on("server/request") do |args|
-      db     = ctx.database.as(DatabaseService)
+      db = ctx.database.as(DatabaseService)
       result = db.query("SELECT * FROM users")
       ctx.logger.info("Request processed: #{result}")
       nil

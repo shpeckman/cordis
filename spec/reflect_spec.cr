@@ -14,7 +14,7 @@ describe Cordis::ReflectService do
   end
 
   it "sets existing services" do
-    ctx  = Cordis::Context.new
+    ctx = Cordis::Context.new
     svc1 = MockService.new(ctx, "mock")
     svc2 = MockService.new(ctx, "mock_alt")
 

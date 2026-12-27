@@ -2,7 +2,7 @@
 abstract class Cordis::Service
   include Injectable
 
-  property ctx  : Context
+  property ctx : Context
   property name : String
 
   def initialize(parent_ctx : Context, @name : String)

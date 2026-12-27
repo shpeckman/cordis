@@ -10,7 +10,7 @@ class Cordis::Waterfall(T, R)
   end
 
   @layers = Array(Layer(T, R)).new
-  @mutex  = Sync::Mutex.new
+  @mutex = Sync::Mutex.new
 
   def on(prepend : Bool = false, &hook : T, Proc(T, R) -> R) : Disposable
     layer = Layer(T, R).new(hook)

@@ -48,7 +48,7 @@ describe "Cordis lifecycle races" do
   end
 
   it "stays disposed when disposed while loading" do
-    ctx  = Cordis::Context.new
+    ctx = Cordis::Context.new
     node = Cordis::LifecycleNode.new(ctx, false, ["dep"])
     gate = Gate.new
     node.effect { gate.effect }
@@ -64,7 +64,7 @@ describe "Cordis lifecycle races" do
   end
 
   it "never runs an effect twice at once when a dependency comes back" do
-    ctx  = Cordis::Context.new
+    ctx = Cordis::Context.new
     node = Cordis::LifecycleNode.new(ctx, false, ["dep"])
     gate = Gate.new
     node.effect { gate.effect }
@@ -86,9 +86,9 @@ describe "Cordis lifecycle races" do
   end
 
   it "tears down an effect removed while it starts" do
-    ctx     = Cordis::Context.new
-    node    = Cordis::LifecycleNode.new(ctx, false, ["dep"])
-    gate    = Gate.new
+    ctx = Cordis::Context.new
+    node = Cordis::LifecycleNode.new(ctx, false, ["dep"])
+    gate = Gate.new
     dispose = node.effect { gate.effect }
     Named.new(ctx, "dep")
     gate.started.receive
@@ -101,11 +101,11 @@ describe "Cordis lifecycle races" do
   end
 
   it "runs effects added by effects and retries failures" do
-    ctx    = Cordis::Context.new
-    node   = Cordis::LifecycleNode.new(ctx, false, ["dep"])
-    log    = Array(String).new
+    ctx = Cordis::Context.new
+    node = Cordis::LifecycleNode.new(ctx, false, ["dep"])
+    log = Array(String).new
     broken = true
-    added  = false
+    added = false
     node.effect do
       log << "outer"
       node.effect { log << "inner"; -> { log << "-inner"; nil } } unless added
@@ -143,7 +143,7 @@ describe "Cordis lifecycle races" do
   end
 
   it "leaves no node behind when the service name is taken" do
-    app   = Cordis::Context.new
+    app = Cordis::Context.new
     first = Named.new(app, "same")
     count = app.events.listener_count("internal/update")
     expect_raises(Cordis::Errors::DuplicateService) { Named.new(app, "same") }
