@@ -9,6 +9,11 @@ abstract class Cordis::Service
     @ctx = parent_ctx
     node = LifecycleNode.new(parent_ctx, false, self.inject)
     @ctx = node.ctx
-    @ctx.reflect.provide(@name, self)
+    begin
+      @ctx.reflect.provide(@name, self)
+    rescue ex
+      node.dispose("not provided")
+      raise ex
+    end
   end
 end

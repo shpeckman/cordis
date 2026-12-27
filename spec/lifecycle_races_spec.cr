@@ -141,4 +141,14 @@ describe "Cordis lifecycle races" do
     app.reflect.registered_names.should be_empty
     expect_raises(Cordis::Errors::Disposed) { Named.new(app, "late") }
   end
+
+  it "leaves no node behind when the service name is taken" do
+    app   = Cordis::Context.new
+    first = Named.new(app, "same")
+    count = app.events.listener_count("internal/update")
+    expect_raises(Cordis::Errors::DuplicateService) { Named.new(app, "same") }
+
+    app.events.listener_count("internal/update").should eq(count)
+    app.service("same").should eq(first)
+  end
 end
