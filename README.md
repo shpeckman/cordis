@@ -15,7 +15,7 @@ It gives you:
 ## Requirements
 
 - Crystal `>= 1.21.0`
-- `msgpack-crystal` `~> 1.3.5`
+- [`msgpack-crystal`](https://github.com/shpeckman/msgpack-crystal) (fork) `~> 1.4.0`
 
 ## Installation
 
