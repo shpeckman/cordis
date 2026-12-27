@@ -18,7 +18,7 @@ describe Cordis::Context do
   end
 
   it "extends contexts" do
-    ctx   = Cordis::Context.new
+    ctx = Cordis::Context.new
     child = ctx.extend_context
 
     child.root.should eq(ctx.root)
@@ -26,7 +26,7 @@ describe Cordis::Context do
   end
 
   it "inherits execution_context on extend" do
-    ctx      = Cordis::Context.new
+    ctx = Cordis::Context.new
     exec_ctx = Fiber::ExecutionContext::Concurrent.new("test_exec")
     ctx.execution_context = exec_ctx
 
@@ -35,7 +35,7 @@ describe Cordis::Context do
   end
 
   it "isolates contexts" do
-    ctx   = Cordis::Context.new
+    ctx = Cordis::Context.new
     child = ctx.isolate("database")
 
     child.isolate.has_key?("database").should be_true
@@ -43,7 +43,7 @@ describe Cordis::Context do
   end
 
   it "intercepts contexts" do
-    ctx   = Cordis::Context.new
+    ctx = Cordis::Context.new
     child = ctx.intercept("logger", "debug".as(Cordis::Any))
 
     child.intercept["logger"].should eq("debug")
@@ -54,7 +54,7 @@ describe Cordis::Context do
     ctx = Cordis::Context.new
 
     msgpack_payload = MessagePack.unpack({"level" => "debug"}.to_msgpack)
-    child           = ctx.intercept("logger", msgpack_payload.as(Cordis::Any))
+    child = ctx.intercept("logger", msgpack_payload.as(Cordis::Any))
 
     intercepted = child.intercept["logger"].as(MessagePack::Any)
     intercepted["level"].as_s.should eq("debug")

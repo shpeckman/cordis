@@ -7,7 +7,7 @@ end
 
 describe Cordis::RegistryService do
   it "manages plugin registration and lifecycle" do
-    ctx    = Cordis::Context.new
+    ctx = Cordis::Context.new
     plugin = MockPlugin.new
 
     ctx.registry.plugin("mock_plugin", plugin)

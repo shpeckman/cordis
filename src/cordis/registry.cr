@@ -5,7 +5,7 @@ require "sync/mutex"
 class Cordis::RegistryService
   @plugins = Sync::Shared(Hash(String, Injectable)).new(Hash(String, Injectable).new)
   @counter = 0
-  @mutex   = Sync::Mutex.new
+  @mutex = Sync::Mutex.new
 
   def initialize(@ctx : Context)
   end

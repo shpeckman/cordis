@@ -7,7 +7,7 @@ class Cordis::EventsService
   alias CancellableHook = Proc(Array(Any), CancellationToken, Any)
 
   class HookEntry
-    getter hook             : Hook?
+    getter hook : Hook?
     getter cancellable_hook : CancellableHook?
 
     def initialize(@hook : Hook? = nil, @cancellable_hook : CancellableHook? = nil)
@@ -44,9 +44,9 @@ class Cordis::EventsService
   @hooks = Sync::Shared(Hash(String, Array(HookEntry))).new(Hash(String, Array(HookEntry)).new)
 
   @pending_mutex = Sync::Mutex.new
-  @pending       = Hash(String, Int32).new
-  @tokens        = Array(CancellationToken).new
-  @shutdown      = false
+  @pending = Hash(String, Int32).new
+  @tokens = Array(CancellationToken).new
+  @shutdown = false
 
   def initialize(@ctx : Context)
   end
@@ -130,7 +130,7 @@ class Cordis::EventsService
     return unless hooks
 
     channel = Channel(Exception | Nil).new(hooks.size)
-    token   = CancellationToken.new
+    token = CancellationToken.new
     register_token(token)
 
     hooks.each do |entry|
@@ -166,7 +166,7 @@ class Cordis::EventsService
     return nil unless hooks
 
     channel = Channel(Any | Exception).new(1)
-    token   = CancellationToken.new
+    token = CancellationToken.new
     register_token(token)
 
     spawn_tracked(name) do

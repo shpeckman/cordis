@@ -3,15 +3,15 @@ require "./spec_helper"
 
 describe Cordis::LifecycleNode do
   it "initializes and activates automatically if no dependencies" do
-    ctx  = Cordis::Context.new
+    ctx = Cordis::Context.new
     node = Cordis::LifecycleNode.new(ctx)
 
     node.state.should eq(Cordis::LifecycleNode::State::ACTIVE)
   end
 
   it "handles effects and state changes on disposal" do
-    ctx   = Cordis::Context.new
-    node  = Cordis::LifecycleNode.new(ctx)
+    ctx = Cordis::Context.new
+    node = Cordis::LifecycleNode.new(ctx)
     value = 0
 
     node.effect { -> { value += 1; nil } }
@@ -22,8 +22,8 @@ describe Cordis::LifecycleNode do
   end
 
   it "returns a wrapper from effect that untracks and executes" do
-    ctx   = Cordis::Context.new
-    node  = Cordis::LifecycleNode.new(ctx)
+    ctx = Cordis::Context.new
+    node = Cordis::LifecycleNode.new(ctx)
     value = 0
 
     wrapper = node.effect { -> { value += 1; nil } }

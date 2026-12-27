@@ -8,18 +8,18 @@ tags: [upstream, comparison]
 
 Cordis is a Crystal port of the cordis plugin architecture vendored in [deepseek-ai/deepseek-harness](https://github.com/deepseek-ai/deepseek-harness) ([`vendor/cordis`](https://github.com/deepseek-ai/deepseek-harness/tree/master/vendor/cordis), TypeScript; see its [cordis primer](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/cordis-primer.md)). The module layout maps one-to-one:
 
-| Cordis shard | deepseek-harness | Role |
-| --- | --- | --- |
-| `src/cordis/context.cr` | `context.ts` | root/child contexts, `extend`/`isolate`/`intercept` |
-| `src/cordis/service.cr` | `service.ts` | base service class; registers itself on construction |
-| `src/cordis/lifecycle_node.cr` | `fiber.ts` | per-plugin lifecycle state machine and effects |
-| `src/cordis/reflect.cr` | `reflect.ts` | service store: `provide`/`get`/`set`, dependency notification |
-| `src/cordis/registry.cr` | `registry.ts` | plugin registry |
-| `src/cordis/events.cr` | `events.ts` | event bus with dispatch modes |
-| `src/cordis/logger.cr` | `logger.ts` | logger service with intercepted level |
-| `src/cordis/utils.cr` | `utils.ts` | `DisposableList` and shared vocabulary |
-| `src/cordis/errors.cr` | `fiber.ts` (`CordisError`, `ValidationError`) | raiseable error types |
-| `src/cordis/macros.cr` | module augmentation + `@Inject` decorator | typed service accessors |
+| Cordis shard                   | deepseek-harness                              | Role                                                          |
+|--------------------------------|-----------------------------------------------|---------------------------------------------------------------|
+| `src/cordis/context.cr`        | `context.ts`                                  | root/child contexts, `extend`/`isolate`/`intercept`           |
+| `src/cordis/service.cr`        | `service.ts`                                  | base service class; registers itself on construction          |
+| `src/cordis/lifecycle_node.cr` | `fiber.ts`                                    | per-plugin lifecycle state machine and effects                |
+| `src/cordis/reflect.cr`        | `reflect.ts`                                  | service store: `provide`/`get`/`set`, dependency notification |
+| `src/cordis/registry.cr`       | `registry.ts`                                 | plugin registry                                               |
+| `src/cordis/events.cr`         | `events.ts`                                   | event bus with dispatch modes                                 |
+| `src/cordis/logger.cr`         | `logger.ts`                                   | logger service with intercepted level                         |
+| `src/cordis/utils.cr`          | `utils.ts`                                    | `DisposableList` and shared vocabulary                        |
+| `src/cordis/errors.cr`         | `fiber.ts` (`CordisError`, `ValidationError`) | raiseable error types                                         |
+| `src/cordis/macros.cr`         | module augmentation + `@Inject` decorator     | typed service accessors                                       |
 
 Shared core: contexts with isolation and per-service interception, services that register themselves on construction, dependency-driven lifecycle nodes (upstream `Fiber` uses `PENDING`/`LOADING`/`ACTIVE`/`FAILED`/`DISPOSED`/`UNLOADING`; the shard adds `SUSPENDED`), effects with reverse-order teardown, strict service reads gated on the provider being active, and `internal/*` events driving dependency refresh.
 

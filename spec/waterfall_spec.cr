@@ -21,7 +21,7 @@ describe Cordis::Waterfall do
   end
 
   it "removes only the disposed hook and passes errors on" do
-    chain    = Cordis::Waterfall(Int32, Int32).new
+    chain = Cordis::Waterfall(Int32, Int32).new
     disposes = Array.new(2) { chain.on { |value, following| following.call(value + 1) } }
     disposes[0].call
     disposes[0].call
