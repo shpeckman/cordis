@@ -6,7 +6,7 @@ Orientation for AI agents working on this repository.
 
 Cordis is a dependency injection and reactive lifecycle shard for Crystal: services are provided into a `Cordis::Context`, wrapped in a `LifecycleNode` whose state follows inject-dependency resolution, and effects (side-effect blocks with teardowns) run while the node is active.
 
-Public API surface: `Cordis::Context`, `Cordis::Service`, `Cordis::LifecycleNode`, `Cordis::ReflectService`, `Cordis::RegistryService`, `Cordis::EventsService`, `Cordis::LoggerService`, `Cordis::Injectable`, `Cordis::Any`, `Cordis::Disposable`, `Cordis::CancellationToken`, `Cordis::DisposableList`, and `Cordis::Errors::*`. Usage documentation lives in `README.md`; keep it in sync with every API change.
+Public API surface: `Cordis::Context`, `Cordis::Service`, `Cordis::LifecycleNode`, `Cordis::ReflectService`, `Cordis::RegistryService`, `Cordis::EventsService`, `Cordis::Waterfall`, `Cordis::LoggerService`, `Cordis::Injectable`, `Cordis::Any`, `Cordis::Disposable`, `Cordis::CancellationToken`, `Cordis::DisposableList`, and `Cordis::Errors::*`. Usage documentation lives in `README.md`; keep it in sync with every API change.
 
 ## Repository layout
 
@@ -15,7 +15,8 @@ Public API surface: `Cordis::Context`, `Cordis::Service`, `Cordis::LifecycleNode
 - `src/cordis/utils.cr` — shared vocabulary: `Injectable` (macro + default), `Any`, `Disposable`, `CancellationToken`, `DisposableList`.
 - `src/cordis/logger.cr` — `LoggerService` with nested `Level` enum; level resolved from `"logger"` interception.
 - `src/cordis/events.cr` — `EventsService`: `on`/`once`/`emit`/`background`/`parallel`/`serial`/`bail`/`typed`, with nested `HookEntry` and `TypedEvent(T)`.
-- `src/cordis/lifecycle_node.cr` — `LifecycleNode` with nested `State` enum and `Effect` class; reactive state machine driven by dependency events.
+- `src/cordis/waterfall.cr` — `Waterfall(T, R)`: typed around-middleware chain.
+- `src/cordis/lifecycle_node.cr` — `LifecycleNode` with nested `State` enum and `Effect` class; reactive state machine driven by dependency events. `@epoch` changes with every transition; work that finishes under an older epoch is torn down.
 - `src/cordis/reflect.cr` — `ReflectService` with nested `Impl`; service lookup/provision (`get`, `provide`, `set`, `active?`).
 - `src/cordis/registry.cr` — `RegistryService`; named plugin registry.
 - `src/cordis/context.cr` — `Context`: root/child contexts, isolation and interception, service getters (incl. `method_missing`).
