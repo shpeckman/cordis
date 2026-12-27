@@ -243,6 +243,8 @@ node.effect do
 end
 ```
 
+An effect may block, for example on the network. If the node is suspended or disposed meanwhile, the teardown runs as soon as the effect returns. An effect never runs twice at the same time.
+
 Named effects are supported for debugging:
 
 ```crystal
@@ -269,6 +271,8 @@ Dispose asynchronously with:
 ```crystal
 node.dispose_async
 ```
+
+Disposing a node first disposes the nodes created below it, last created first. Disposing the root context's node therefore ends the whole application. Nodes cannot be added below a disposed node.
 
 Disposal runs effect teardowns and service-provided cleanup tasks, then broadcasts dependency updates so dependents can suspend.
 
@@ -387,6 +391,23 @@ user_created.emit("alice")
 
 The dynamic string-based event API remains available.
 
+### Waterfalls
+
+`Cordis::Waterfall(T, R)` wraps an operation in typed hooks, for approval, logging or policy. Each hook receives the input and a proc that goes on to the next one. A hook that does not call it answers itself.
+
+```crystal
+chain = Cordis::Waterfall(String, String).new
+
+dispose = chain.on do |input, following|
+  input.empty? ? "nothing to do" : following.call(input.strip)
+end
+
+chain.run(" hello ") { |input| input.upcase } # => "HELLO"
+dispose.call
+```
+
+Hooks run in registration order, or first with `prepend: true`. There is no timeout, and errors reach the caller of `run`.
+
 ## Isolation
 
 Isolation lets different branches resolve the same logical service name differently.
@@ -458,7 +479,7 @@ Where the shard differs:
 
 - **Language idioms** — upstream wraps every context in a JS `Proxy` so any property read resolves services, and augments TS interfaces (`Context`, `Events`) for typing. The shard uses `method_missing` plus the `define_service` macro for typed accessors.
 - **Plugin model** — upstream loads `ctx.plugin(fn | class | { apply }, config)` with standard-schema config validation, `update()`/restart, and HMR through an `internal/update` waterfall. The shard's `RegistryService` is a name→instance map; there is no config schema or reload.
-- **Events** — upstream adds `waterfall` and listener options (`prepend`, `global`, context `filter`); its `bail` is synchronous. The shard's `bail` aliases async `serial`, and it adds `background` (tracked fibers) and timeout-capped `parallel` via `CancellationToken` (upstream has no timeouts).
+- **Events** — upstream has `waterfall` as a dispatch mode of named events, while the shard has the typed `Waterfall(T, R)`. Upstream adds listener options (`prepend`, `global`, context `filter`); its `bail` is synchronous. The shard's `bail` aliases async `serial`, and it adds `background` (tracked fibers) and timeout-capped `parallel` via `CancellationToken` (upstream has no timeouts).
 - **Reflection** — upstream supports computed `accessor` properties, `mixin` (exposing service members on `ctx`), and a per-service `check` availability predicate. The shard has none of these and instead adds `has?`/`active?`/`registered_names` inspection.
 - **Logger** — upstream is a callable factory for named loggers with exporters, per-level thresholds, a buffer, and printf formatting. The shard is a level-gated wrapper over Crystal's std `Log`.
 - **Cancellation** — the shard's `CancellationToken` exists because Crystal fibers cannot be aborted; upstream relies on promise semantics.
@@ -466,7 +487,6 @@ Where the shard differs:
 
 Candidate alignments (ideas, not implemented):
 
-- a `waterfall` dispatch mode
 - listener `prepend` / `global` options
 - a service `check` availability predicate
 - config schema validation

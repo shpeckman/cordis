@@ -1,4 +1,6 @@
 # src/cordis/lifecycle_node.cr
+require "sync/mutex"
+
 module Cordis
   class LifecycleNode
     enum State
@@ -15,7 +17,9 @@ module Cordis
       property name     : String?
       property block    : Proc(Disposable)
       property teardown : Disposable?
-      property untrack  : Proc(Bool)?
+      property epoch    : Int64 = -1_i64
+
+      getter running = ::Mutex.new
 
       def initialize(@block : Proc(Disposable), @name : String? = nil)
       end
@@ -31,16 +35,18 @@ module Cordis
     property last_transition : Time
 
     @effects             = Array(Effect).new
-    @disposables         = DisposableList.new
+    @active_effects      = Array(Effect).new
+    @children            = Array(LifecycleNode).new
     @dependency_untracks = Array(Disposable).new
+    @parent              : LifecycleNode?
+    @mutex               = Sync::Mutex.new
+    @epoch               = 0_i64
+    @disposing           = false
 
     def initialize(parent : Context, is_root : Bool = false, inject : Array(String) = Array(String).new)
       @uid                 = 1
-      @effects             = Array(Effect).new
-      @disposables         = DisposableList.new
       @dispose_tasks       = DisposableList.new
       @inject              = inject.dup
-      @dependency_untracks = Array(Disposable).new
       @last_error          = nil
       @dispose_reason      = nil
       @last_transition     = Time.utc
@@ -52,6 +58,8 @@ module Cordis
         @ctx   = parent.extend_context
         @state = State::PENDING
         @ctx.node = self
+        @parent   = parent.node
+        parent.node.adopt(self)
         refresh_subscriptions
         update_state
       end
@@ -64,83 +72,92 @@ module Cordis
     end
 
     def retry : Nil
-      return if @state == State::DISPOSED || @state == State::UNLOADING
-      @last_error = nil
-      transition_to(State::PENDING)
+      failed = @mutex.synchronize do
+        next false unless @state.failed?
+        @last_error = nil
+        change_state(State::PENDING)
+        true
+      end
+      return unless failed
+      announce(State::PENDING)
       update_state
     end
 
     def effect(name : String? = nil, &block : -> Disposable) : Disposable
-      if @state == State::DISPOSED || @state == State::UNLOADING
-        raise Errors::Disposed.new("Cannot add effect to #{@state.to_s.downcase} lifecycle node")
+      record = Effect.new(block, name)
+
+      epoch = @mutex.synchronize do
+        if @disposing || @state.disposed? || @state.unloading?
+          raise Errors::Disposed.new("Cannot add effect to #{@state.to_s.downcase} lifecycle node")
+        end
+        @effects << record
+        next unless @state.active?
+        record.epoch = @epoch
       end
 
-      record = Effect.new(block, name)
-      @effects << record
-
-      if @state == State::ACTIVE
+      if epoch
         begin
-          activate_record(record)
+          activate_record(record, epoch)
         rescue ex
-          fail_from_effect(ex)
+          fail_from_effect(ex, epoch)
           raise ex
         end
       end
 
       -> {
-        @effects.delete(record)
-        if (u_proc = record.untrack) && (t_proc = record.teardown)
-          if u_proc.call
-            begin
-              t_proc.call
-            rescue ex
-              @last_error = ex
-            end
-          end
+        teardown = @mutex.synchronize do
+          @effects.delete(record)
+          @active_effects.delete(record)
+          record.teardown.tap { record.teardown = nil }
         end
-        record.untrack = nil
-        record.teardown = nil
+        begin
+          teardown.try &.call
+        rescue ex
+          @last_error = ex
+        end
         nil
       }
     end
 
     def update_state : Nil
-      return if @state == State::DISPOSED || @state == State::UNLOADING
-
       all_met = dependencies_met?
 
-      if all_met && (@state == State::PENDING || @state == State::SUSPENDED)
-        transition_to(State::LOADING)
-        begin
-          @effects.each { |record| activate_record(record) }
-          transition_to(State::ACTIVE)
-        rescue ex
-          teardown_errors = clear_effect_teardowns
-          error           = teardown_errors.empty? ? ex : Errors::AggregateHook.new([ex] + teardown_errors)
-          transition_to(State::FAILED, error)
-        end
-        emit_update
-      elsif !all_met && (@state == State::ACTIVE || @state == State::LOADING || @state == State::FAILED)
-        transition_to(State::UNLOADING)
-        errors = clear_effect_teardowns
-        if errors.empty?
-          transition_to(State::SUSPENDED)
+      state, epoch = @mutex.synchronize do
+        if @disposing
+          {nil, @epoch}
+        elsif all_met && (@state.pending? || @state.suspended?)
+          change_state(State::LOADING)
+          {State::LOADING, @epoch += 1}
+        elsif !all_met && (@state.active? || @state.loading? || @state.failed?)
+          change_state(State::UNLOADING)
+          {State::UNLOADING, @epoch += 1}
         else
-          transition_to(State::FAILED, Errors::AggregateHook.new(errors))
+          {nil, @epoch}
         end
-        emit_update
+      end
+
+      case state
+      when State::LOADING   then load(epoch)
+      when State::UNLOADING then unload(epoch)
       end
     end
 
     def dispose(reason : String = "disposed") : Nil
-      return if @state == State::DISPOSED
-      transition_to(State::UNLOADING)
-      @dispose_reason = reason
+      children = @mutex.synchronize do
+        return if @disposing
+        @disposing      = true
+        @dispose_reason = reason
+        @epoch         += 1
+        change_state(State::UNLOADING)
+        @children.reverse.tap { @children.clear }
+      end
+      announce(State::UNLOADING)
       @dependency_untracks.each &.call
       @dependency_untracks.clear
 
+      children.each &.dispose(reason)
       errors = clear_effect_teardowns
-      @effects.clear
+      @mutex.synchronize { @effects.clear }
       @dispose_tasks.clear.each do |task|
         begin
           task.call
@@ -149,8 +166,11 @@ module Cordis
         end
       end
 
-      @last_error = Errors::AggregateHook.new(errors) unless errors.empty?
-      transition_to(State::DISPOSED)
+      @mutex.synchronize do
+        change_state(State::DISPOSED, errors.empty? ? nil : Errors::AggregateHook.new(errors))
+      end
+      @parent.try &.abandon(self)
+      announce(State::DISPOSED)
       emit_update
     end
 
@@ -200,7 +220,18 @@ module Cordis
     end
 
     def disposable_count : Int32
-      @disposables.size
+      @active_effects.size
+    end
+
+    protected def adopt(child : LifecycleNode) : Nil
+      @mutex.synchronize do
+        raise Errors::Disposed.new("Cannot add a node below a disposed lifecycle node") if @disposing
+        @children << child
+      end
+    end
+
+    protected def abandon(child : LifecycleNode) : Nil
+      @mutex.synchronize { @children.delete(child) }
     end
 
     private def refresh_subscriptions : Nil
@@ -224,40 +255,104 @@ module Cordis
       end
     end
 
-    private def activate_record(record : Effect) : Nil
-      return if record.teardown
-      eff_proc = record.block.call
-      record.teardown = eff_proc
-      record.untrack = @disposables.push(eff_proc)
+    private def load(epoch : Int64) : Nil
+      announce(State::LOADING)
+      loop do
+        record = @mutex.synchronize do
+          return unless @epoch == epoch
+          waiting = @effects.find { |effect| effect.epoch != epoch }
+          waiting ? (waiting.epoch = epoch) : change_state(State::ACTIVE)
+          waiting
+        end
+        break unless record
+        activate_record(record, epoch)
+      end
+      announce(State::ACTIVE)
+      emit_update
+    rescue ex
+      fail_from_effect(ex, epoch)
+    end
+
+    private def unload(epoch : Int64) : Nil
+      announce(State::UNLOADING)
+      errors = clear_effect_teardowns
+      state  = errors.empty? ? State::SUSPENDED : State::FAILED
+      settle(state, epoch, errors.empty? ? nil : Errors::AggregateHook.new(errors))
+    end
+
+    private def activate_record(record : Effect, epoch : Int64) : Nil
+      record.running.synchronize do
+        return unless @mutex.synchronize { current?(record, epoch) }
+        teardown = record.block.call
+        kept     = @mutex.synchronize do
+          next false unless current?(record, epoch)
+          record.teardown = teardown
+          @active_effects << record
+          true
+        end
+        next if kept
+        begin
+          teardown.call
+        rescue ex
+          @ctx.logger.error("Teardown of an outdated effect failed: #{ex.message}")
+        end
+      end
+    end
+
+    private def current?(record : Effect, epoch : Int64) : Bool
+      @epoch == epoch && @effects.includes?(record)
     end
 
     private def clear_effect_teardowns : Array(Exception)
+      teardowns = @mutex.synchronize do
+        values = @active_effects.reverse.compact_map(&.teardown)
+        @active_effects.each &.teardown=(nil)
+        @active_effects.clear
+        values
+      end
       errors = Array(Exception).new
-      @disposables.clear.each do |teardown|
+      teardowns.each do |teardown|
         begin
           teardown.call
         rescue ex
           errors << ex
         end
       end
-      @effects.each do |record|
-        record.teardown = nil
-        record.untrack = nil
-      end
       errors
     end
 
-    private def fail_from_effect(ex : Exception) : Nil
-      errors      = clear_effect_teardowns
-      @last_error = errors.empty? ? ex : Errors::AggregateHook.new([ex] + errors)
-      transition_to(State::FAILED, @last_error)
+    private def fail_from_effect(ex : Exception, epoch : Int64) : Nil
+      failed = @mutex.synchronize do
+        next unless @epoch == epoch
+        change_state(State::UNLOADING)
+        @epoch += 1
+      end
+      unless failed
+        @ctx.logger.error("Outdated effect failed: #{ex.message}")
+        return
+      end
+      errors = clear_effect_teardowns
+      settle(State::FAILED, failed, errors.empty? ? ex : Errors::AggregateHook.new([ex] + errors))
+    end
+
+    private def settle(state : State, epoch : Int64, error : Exception?) : Nil
+      settled = @mutex.synchronize do
+        next false unless @epoch == epoch
+        change_state(state, error)
+        true
+      end
+      return unless settled
+      announce(state)
       emit_update
     end
 
-    private def transition_to(state : State, error : Exception? = nil) : Nil
+    private def change_state(state : State, error : Exception? = nil) : Nil
       @state           = state
       @last_transition = Time.utc
       @last_error      = error if error
+    end
+
+    private def announce(state : State) : Nil
       @ctx.root.events.background("lifecycle/#{state.to_s.downcase}", [state.to_s.as(Any)]) rescue nil
     end
 

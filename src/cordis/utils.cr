@@ -1,4 +1,5 @@
 # src/cordis/utils.cr
+require "json"
 require "sync/mutex"
 
 module Cordis
@@ -14,7 +15,7 @@ module Cordis
     end
   end
 
-  alias Any = String | Int32 | Int64 | Float64 | Bool | Nil | Injectable | Array(String) | Hash(String, String) | MessagePack::Any
+  alias Any = String | Int32 | Int64 | Float64 | Bool | Nil | Injectable | Array(String) | Hash(String, String) | MessagePack::Any | JSON::Any
   alias Disposable = Proc(Nil)
 
   class CancellationToken
